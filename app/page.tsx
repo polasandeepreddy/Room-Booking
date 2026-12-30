@@ -322,10 +322,12 @@ export default function GuestPage() {
                         <Plus className="h-5 w-5" />
                       </StepBtn>
                     </div>
-                    <div className="min-w-0 text-sm">
-                      <p className="font-semibold text-stone-900">{needed === 2 ? 'Whole flat' : 'One bedroom'}</p>
-                      <p className="text-stone-500">{needed === 2 ? `Both bedrooms for groups over ${s.oneRoomMaxGuests}` : `Up to ${s.oneRoomMaxGuests} people per bedroom`}</p>
-                    </div>
+                    {needed === 2 && (
+                      <div className="min-w-0 text-sm">
+                        <p className="font-semibold text-stone-900">Whole flat</p>
+                        <p className="text-stone-500">Both bedrooms for groups over {s.oneRoomMaxGuests}</p>
+                      </div>
+                    )}
                   </div>
                   {errors.guests && <p className="error-text">{errors.guests}</p>}
                   {needed === 1 && (
