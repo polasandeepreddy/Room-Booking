@@ -78,6 +78,22 @@
       focus:border-brand-500 focus:ring-4 focus:ring-brand-100
       disabled:bg-stone-100 disabled:text-stone-500;
   }
+  /* iPhone and iPad give date/time inputs a fixed native width and push the text to the top */
+  @supports (-webkit-touch-callout: none) {
+    input[type='date'].input,
+    input[type='time'].input {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .input::-webkit-date-and-time-value {
+      margin: 0;
+      text-align: left;
+    }
+  }
   .input-invalid {
     @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100;
   }

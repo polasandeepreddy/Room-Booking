@@ -561,7 +561,7 @@ function StepBtn({ onClick, disabled, label, children }: { onClick: () => void; 
 
 function TimeBox({ label, date, time, onTime, error, id }: { label: string; date: string; time: string; onTime: (v: string) => void; error?: string; id: string }) {
   return (
-    <div className={`rounded-2xl p-3 ring-1 ${error ? 'bg-rose-50/50 ring-rose-300' : date ? 'bg-brand-50/50 ring-brand-200' : 'bg-stone-50 ring-stone-200'}`}>
+    <div className={`min-w-0 rounded-2xl p-3 ring-1 ${error ? 'bg-rose-50/50 ring-rose-300' : date ? 'bg-brand-50/50 ring-brand-200' : 'bg-stone-50 ring-stone-200'}`}>
       <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone-500">{label}</p>
       <p className={`mt-0.5 text-sm font-semibold ${date ? 'text-stone-900' : 'text-stone-400'}`}>{date ? `${fmtDate(date)}${time ? `, ${fmtTime(time)}` : ''}` : 'Tap a date'}</p>
       <label htmlFor={id} className="sr-only">
