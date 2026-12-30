@@ -1,6 +1,6 @@
 import { initializeApp, getApps, getApp, type FirebaseApp, type FirebaseOptions } from 'firebase/app';
-import { getAuth, type Auth } from 'firebase/auth';
-import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getAuth, connectAuthEmulator, type Auth } from 'firebase/auth';
+import { getFirestore, connectFirestoreEmulator, type Firestore } from 'firebase/firestore';
 
 const config: FirebaseOptions = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
@@ -23,8 +23,26 @@ export function firebaseApp(): FirebaseApp {
   return app;
 }
 
-export const db = (): Firestore => getFirestore(firebaseApp());
-export const auth = (): Auth => getAuth(firebaseApp());
+/**
+ * End-to-end tests build the site with NEXT_PUBLIC_USE_EMULATORS=1 so it talks
+ * to the local Firebase emulators instead of the live project. Production
+ * builds never set it.
+ */
+const useEmulators = process.env.NEXT_PUBLIC_USE_EMULATORS === '1';
+const wired = new WeakSet<object>();
+
+function emulate<T extends object>(service: T, connect: (s: T) => void): T {
+  if (useEmulators && !wired.has(service)) {
+    wired.add(service);
+    connect(service);
+  }
+  return service;
+}
+
+export const db = (): Firestore =>
+  emulate(getFirestore(firebaseApp()), (s) => connectFirestoreEmulator(s, '127.0.0.1', 8080));
+export const auth = (): Auth =>
+  emulate(getAuth(firebaseApp()), (s) => connectAuthEmulator(s, 'http://127.0.0.1:9099', { disableWarnings: true }));
 
 /**
  * A second Firebase app, used only by the owner to create logins for new
@@ -33,5 +51,6 @@ export const auth = (): Auth => getAuth(firebaseApp());
 export function secondaryAuth(): Auth {
   const name = 'admin-creator';
   const existing = getApps().find((a) => a.name === name);
-  return getAuth(existing || initializeApp(config, name));
+  const a = getAuth(existing || initializeApp(config, name));
+  return emulate(a, (s) => connectAuthEmulator(s, 'http://127.0.0.1:9099', { disableWarnings: true }));
 }

@@ -18,6 +18,7 @@
   "emulators": {
     "firestore": { "port": 8080 },
     "auth": { "port": 9099 },
+    "hosting": { "port": 5000 },
     "ui": { "enabled": false }
   }
 }

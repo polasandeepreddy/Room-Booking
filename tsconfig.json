@@ -36,6 +36,7 @@
   "exclude": [
     "node_modules",
     "_legacy",
+    "e2e",
     "notifier",
     "out"
   ]
