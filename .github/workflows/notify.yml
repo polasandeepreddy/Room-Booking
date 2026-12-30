@@ -5,7 +5,9 @@ name: Send booking emails
 
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Off the busy :00/:05 marks, when GitHub drops the most runs. It can still be
+    # late, so notifier/google-timer.gs starts this job as well (SETUP.md, step 5b).
+    - cron: '3-58/5 * * * *'
   workflow_dispatch: {}
 
 # Never run two copies at once, so an email can't be sent twice.
