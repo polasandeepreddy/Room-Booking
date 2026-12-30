@@ -27,7 +27,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
-import { Alert, Field, Spinner } from '@/components/ui';
+import { Alert, Field, Spinner, TempleMark } from '@/components/ui';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { DonationCard } from '@/components/DonationCard';
 import { InstallButton } from '@/components/Pwa';
@@ -198,11 +198,10 @@ export default function GuestPage() {
         <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
           <div className="flex items-center gap-2.5">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
-              <Flame className="h-5 w-5 text-sun-300" />
+              <TempleMark className="h-7 w-7 text-sun-300" doorClass="fill-brand-950" />
             </span>
             <span className="leading-tight">
               <span className="block font-display text-lg font-semibold">{s.propertyName}</span>
-              <span className="block text-[11px] font-medium uppercase tracking-[0.14em] text-white/60">Stay for devotees · Tirupati</span>
             </span>
           </div>
           <div className="[&_.btn-secondary]:border-white/25 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary]:backdrop-blur">
