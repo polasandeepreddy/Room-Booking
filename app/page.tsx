@@ -482,7 +482,7 @@ export default function GuestPage() {
             <p className="mt-1 text-white/50">{s.address}</p>
           </div>
           <div className="flex items-center gap-4 text-xs">
-            <span>A humble service for devotees 🙏</span>
+            <span>A humble service for devotees 🙏 · Preview test</span>
             <Link href="/admin/" className="text-white/40 underline-offset-2 hover:text-white hover:underline">
               Host login
             </Link>
