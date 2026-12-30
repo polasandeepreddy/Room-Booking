@@ -1,0 +1,88 @@
+# End-to-end test: a real (phone-sized) browser walks through the booking
+# journey: guest books → dates close → admin logs in and approves.
+#
+# It runs against the Firebase EMULATORS (Firestore with the real
+# firestore.rules, Auth, Hosting) inside the GitHub runner, using a "demo-"
+# project that has no credentials. It never touches tirupati-room.
+name: E2E
+
+on:
+  pull_request:
+    paths-ignore:
+      - '_legacy/**'
+      - '**.md'
+  push:
+    branches: [main]
+    paths-ignore:
+      - '_legacy/**'
+      - '**.md'
+  workflow_dispatch: {}
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E — booking journey
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            e2e/package-lock.json
+
+      - uses: actions/setup-java@v4   # the Firestore emulator needs Java
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/firebase/emulators
+          key: firebase-emulators-v13
+
+      - name: Install site
+        run: npm ci --no-audit --no-fund
+
+      - name: Build site for the emulators
+        env:
+          NEXT_PUBLIC_USE_EMULATORS: '1'
+          NEXT_PUBLIC_FIREBASE_API_KEY: demo-key
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: demo-tirupati.firebaseapp.com
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-tirupati
+          NEXT_PUBLIC_FIREBASE_APP_ID: demo-app
+        run: npm run build
+
+      - name: Install test browser
+        working-directory: e2e
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+
+      - name: Run tests against the emulators
+        env:
+          CI: '1'
+        run: >
+          npx --yes firebase-tools@13 emulators:exec
+          --project demo-tirupati --only firestore,auth,hosting
+          "npm --prefix e2e test"
+
+      - name: Keep the report when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7

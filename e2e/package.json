@@ -1,0 +1,12 @@
+{
+  "name": "tirupati-flat-e2e",
+  "private": true,
+  "description": "End-to-end tests: a real browser against the built site and the Firebase emulators. Never touches the live project.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "firebase-admin": "^13.0.2"
+  }
+}
