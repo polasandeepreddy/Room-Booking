@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import { Temple3D } from './Temple3D';
 
 /** Original drawings for the guest page banner. Decorative only. */
 
@@ -91,7 +92,9 @@ export function TempleScene() {
       </svg>
       <Gopuram className="absolute bottom-16 right-[27%] hidden h-[42%] opacity-80 lg:block" />
       <Gopuram className="absolute -right-16 bottom-24 h-[52%] opacity-40 sm:right-4 sm:opacity-80 lg:bottom-20 lg:right-[9%] lg:h-[80%] lg:opacity-100" />
-      <div className="absolute inset-0 bg-gradient-to-r from-brand-950/90 via-brand-950/55 to-transparent" />
+      <Temple3D />
+      {/* Keeps the headline readable */}
+      <div className="absolute inset-0 bg-gradient-to-b from-brand-950/80 via-brand-950/40 to-transparent md:bg-gradient-to-r md:from-brand-950/80 md:via-brand-950/20 md:to-transparent" />
     </div>
   );
 }
