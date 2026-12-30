@@ -11,10 +11,12 @@ function istDate(days: number): string {
 async function showDay(page: Page, iso: string, suffix = '') {
   // Wait until the calendar has loaded (it shows a placeholder at first).
   await expect(page.getByRole('button', { name: /^\d{4}-\d{2}-\d{2}/ }).first()).toBeVisible();
-  const day = page.getByRole('button', { name: iso + suffix, exact: true });
-  for (let i = 0; i < 4 && !(await day.isVisible()); i++) {
+  // Find the month by date alone: booked days load a moment later than the calendar.
+  const anyState = page.getByRole('button', { name: iso });
+  for (let i = 0; i < 4 && !(await anyState.isVisible()); i++) {
     await page.getByRole('button', { name: 'Next month' }).click();
   }
+  const day = page.getByRole('button', { name: iso + suffix, exact: true });
   await expect(day).toBeVisible();
   return day;
 }
