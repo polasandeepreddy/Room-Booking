@@ -216,7 +216,7 @@ export default function GuestPage() {
         </header>
         <Toran className="block" />
 
-        <div className="mx-auto max-w-6xl px-5 pb-36 pt-10 sm:pb-48 sm:pt-16">
+        <div className="mx-auto max-w-6xl px-5 pb-[460px] pt-8 md:pb-72 md:pt-16">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-sun-300">Welcome, devotees</p>
           <h1 className="mt-4 max-w-xl font-display text-[34px] font-semibold text-white leading-[1.1] sm:text-5xl lg:text-[56px]">{s.tagline}</h1>
           <p className="mt-4 max-w-lg text-base text-white/85 sm:text-lg">
