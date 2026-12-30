@@ -47,7 +47,13 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL }}
           MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
           # Later: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_TEMPLATES, TTD_WEBHOOK_URL
-        run: npm start
+        run: |
+          # Until setup is finished, skip quietly instead of failing every 5 minutes.
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ] || [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASS" ]; then
+            echo "::warning::Emails are off: add the FIREBASE_SERVICE_ACCOUNT, SMTP_USER and SMTP_PASS secrets (see SETUP.md)."
+            exit 0
+          fi
+          npm start
 
       # GitHub pauses scheduled workflows after 60 days without commits.
       # Re-enabling once a day keeps the reminders running forever.
