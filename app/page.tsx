@@ -27,6 +27,7 @@ import {
   Wind,
   Zap,
 } from 'lucide-react';
+import { TempleScene, Toran } from '@/components/TempleBanner';
 import { Alert, Field, Spinner, TempleMark } from '@/components/ui';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { DonationCard } from '@/components/DonationCard';
@@ -185,34 +186,40 @@ export default function GuestPage() {
   };
 
   const nights = form.checkInDate && form.checkOutDate ? daysBetween(form.checkInDate, form.checkOutDate) : 0;
-  const [hero, ...gallery] = s.photos;
+  const gallery = s.photos;
 
   return (
     <div className="min-h-screen bg-sand-50">
       {/* ------------------------------------------------ Hero */}
       <section className="relative isolate overflow-hidden bg-brand-950 text-white">
-        {hero && <img src={hero} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-70" fetchPriority="high" />}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-brand-950/70 via-brand-950/55 to-brand-950/95" />
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-t from-sand-50/0 to-transparent" />
+        <TempleScene />
 
-        <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 pt-[max(1rem,env(safe-area-inset-top))] pb-2">
-          <div className="flex items-center gap-2.5">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur">
-              <TempleMark className="h-7 w-7 text-sun-300" doorClass="fill-brand-950" />
-            </span>
-            <span className="leading-tight">
-              <span className="block font-display text-lg font-semibold">{s.propertyName}</span>
-            </span>
-          </div>
-          <div className="[&_.btn-secondary]:border-white/25 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white [&_.btn-secondary]:backdrop-blur">
-            <InstallButton />
+        <p className="bg-brand-950/70 px-5 pb-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] text-center text-[11px] font-semibold uppercase tracking-[0.2em] text-sun-300">॥ Om Namo Venkatesaya ॥</p>
+        <header className="border-y border-sun-400/50 bg-brand-800/90 backdrop-blur">
+          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-2.5">
+            <div className="flex items-center gap-3">
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-950 ring-2 ring-sun-400">
+                <TempleMark className="h-8 w-8 text-sun-300" doorClass="fill-brand-950" />
+              </span>
+              <span className="font-display text-xl font-semibold leading-tight">{s.propertyName}</span>
+            </div>
+            <nav aria-label="Page sections" className="ml-auto mr-3 hidden items-center gap-6 text-sm font-medium text-white/85 md:flex">
+              <a href="#photos" className="hover:text-sun-300">Photos</a>
+              <a href="#comforts" className="hover:text-sun-300">Comforts</a>
+              <a href="#how" className="hover:text-sun-300">How it works</a>
+              <a href="#house-rules" className="hover:text-sun-300">House rules</a>
+            </nav>
+            <div className="[&_.btn-secondary]:border-sun-400/50 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white">
+              <InstallButton />
+            </div>
           </div>
         </header>
+        <Toran className="block" />
 
-        <div className="mx-auto max-w-6xl px-5 pb-36 pt-14 sm:pb-44 sm:pt-20">
-          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-sun-300">॥ Om Namo Venkatesaya ॥</p>
-          <h1 className="mt-4 max-w-2xl font-display text-[34px] font-semibold text-white leading-[1.1] sm:text-6xl">{s.tagline}</h1>
-          <p className="mt-4 max-w-xl text-base text-white/75 sm:text-lg">
+        <div className="mx-auto max-w-6xl px-5 pb-36 pt-10 sm:pb-48 sm:pt-16">
+          <p className="text-xs font-semibold uppercase tracking-[0.25em] text-sun-300">Welcome, devotees</p>
+          <h1 className="mt-4 max-w-xl font-display text-[34px] font-semibold text-white leading-[1.1] sm:text-5xl lg:text-[56px]">{s.tagline}</h1>
+          <p className="mt-4 max-w-lg text-base text-white/85 sm:text-lg">
             A clean, quiet two-bedroom home for families and friends visiting the Lord — offered with love and devotion.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
@@ -244,7 +251,7 @@ export default function GuestPage() {
             {sent ? (
               <SentPanel sent={sent} settings={s} onAgain={() => { setSent(null); setForm((f) => ({ ...f, checkInDate: '', checkOutDate: '', note: '' })); }} />
             ) : (
-              <form onSubmit={submit} noValidate className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-20px_rgba(14,33,28,0.35)] ring-1 ring-stone-900/5">
+              <form onSubmit={submit} noValidate className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-20px_rgba(43,11,10,0.35)] ring-1 ring-stone-900/5">
                 <div className="h-1.5 bg-gradient-to-r from-sun-400 via-sun-300 to-brand-500" />
                 <div className="px-5 pb-2 pt-5 sm:px-7 sm:pt-6">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-600">Request your stay</p>
@@ -391,17 +398,18 @@ export default function GuestPage() {
         <div className="space-y-12 lg:order-1 lg:pt-40">
           {/* Gallery */}
           {gallery.length > 0 && (
-            <section aria-label="Photos">
-              <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
-                {gallery.slice(0, 4).map((src, i) => (
-                  <img key={src} src={src} alt={`The flat, photo ${i + 2}`} loading="lazy" className="aspect-[4/3] w-[80%] shrink-0 snap-center rounded-3xl object-cover shadow-soft sm:w-full" />
+            <section id="photos" aria-label="Photos" className="scroll-mt-6">
+              <SectionTitle eyebrow="The flat" title="Your home in Tirupati" />
+              <div className="-mx-4 mt-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0">
+                {gallery.slice(0, 5).map((src, i) => (
+                  <img key={src} src={src} alt={`The flat, photo ${i + 1}`} loading="lazy" className="aspect-[4/3] w-[80%] shrink-0 snap-center rounded-2xl border-4 border-white object-cover shadow-soft ring-1 ring-sun-400/60 sm:w-full sm:first:col-span-2 sm:first:aspect-[16/9]" />
                 ))}
               </div>
             </section>
           )}
 
           {/* Amenities */}
-          <section>
+          <section id="comforts" className="scroll-mt-6">
             <SectionTitle eyebrow="Inside the flat" title="Simple comforts, kept with care" />
             <ul className="mt-5 grid grid-cols-2 gap-3">
               {s.amenities.map((a) => {
@@ -419,7 +427,7 @@ export default function GuestPage() {
           </section>
 
           {/* How it works */}
-          <section>
+          <section id="how" className="scroll-mt-6">
             <SectionTitle eyebrow="How it works" title="Three simple steps" />
             <ol className="relative ml-4 mt-6 space-y-6 border-l-2 border-dashed border-brand-200 pl-8">
               {[
@@ -437,7 +445,7 @@ export default function GuestPage() {
           </section>
 
           {/* Good to know */}
-          <section className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-stone-900/[0.03]">
+          <section id="house-rules" className="scroll-mt-6 rounded-3xl bg-white p-6 shadow-soft ring-1 ring-sun-400/40">
             <SectionTitle eyebrow="Good to know" title="A few gentle requests" />
             <ul className="mt-4 space-y-3 text-sm text-stone-700">
               <li className="flex gap-3">
@@ -474,7 +482,8 @@ export default function GuestPage() {
         </div>
       </main>
 
-      <footer className="bg-brand-950 text-white/70">
+      <footer className="border-t-4 border-sun-400 bg-brand-950 text-white/70">
+        <Toran className="block" />
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-10 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-display text-lg font-semibold text-white">{s.propertyName}</p>
@@ -520,6 +529,11 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
     <div>
       <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-600">{eyebrow}</p>
       <h2 className="mt-1 font-display text-2xl font-semibold text-stone-900 sm:text-[28px]">{title}</h2>
+      <span className="mt-2 flex items-center gap-2 text-sun-500" aria-hidden="true">
+        <span className="h-px w-10 bg-sun-400" />
+        <TempleMark className="h-5 w-5" doorClass="fill-sand-50" />
+        <span className="h-px w-10 bg-sun-400" />
+      </span>
     </div>
   );
 }
@@ -563,7 +577,7 @@ function SentPanel({ sent, settings, onAgain }: { sent: Sent; settings: SiteSett
   const f = sent.form;
   return (
     <div className="space-y-4">
-      <div className="overflow-hidden rounded-[28px] bg-white text-center shadow-[0_24px_60px_-20px_rgba(14,33,28,0.35)] ring-1 ring-stone-900/5">
+      <div className="overflow-hidden rounded-[28px] bg-white text-center shadow-[0_24px_60px_-20px_rgba(43,11,10,0.35)] ring-1 ring-stone-900/5">
         <div className="h-1.5 bg-gradient-to-r from-sun-400 via-sun-300 to-brand-500" />
         <div className="p-6 sm:p-8">
           <span className="mx-auto flex h-16 w-16 animate-slide-up items-center justify-center rounded-full bg-emerald-50 text-emerald-600 ring-8 ring-emerald-50/50">
