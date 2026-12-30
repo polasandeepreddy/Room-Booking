@@ -46,7 +46,7 @@ function layout(c: Ctx, opts: { heading: string; intro: string[]; rows?: [string
   return `<!doctype html><html><body style="margin:0;background:#fbfaf7;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 2px 12px rgba(0,0,0,.05)">
-<tr><td style="background:#25584C;padding:18px 24px;color:#fff;font-size:17px;font-weight:700">🏠 ${esc(s.propertyName)}</td></tr>
+<tr><td style="background:#25584C;padding:18px 24px;color:#fff;font-size:17px;font-weight:700">🛕 ${esc(s.propertyName)}</td></tr>
 <tr><td style="padding:24px">
 <h1 style="margin:0 0 14px;font-size:22px;color:#1c1917">${opts.heading}</h1>
 ${opts.intro.map(p).join('')}${rows}${buttons}${(opts.outro || []).map(p).join('')}

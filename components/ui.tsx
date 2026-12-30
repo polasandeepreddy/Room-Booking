@@ -2,24 +2,36 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Info, X, AlertTriangle, Home } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Info, X, AlertTriangle } from 'lucide-react';
 import type { BookingStatus } from '@/lib/types';
 
 /* ------------------------------------------------------------------ */
 /* Brand mark                                                          */
 /* ------------------------------------------------------------------ */
 
-export function Logo({ href = '/', name = 'Tirupati Flat', subtitle = 'Stay for devotees', light = false }: { href?: string; name?: string; subtitle?: string; light?: boolean }) {
+/** Temple tower (gopuram). Takes the text colour; `doorClass` colours the doorway. */
+export function TempleMark({ className = 'h-7 w-7', doorClass = 'fill-sun-400' }: { className?: string; doorClass?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M18 4h1.6v5H18zM23.2 2h1.6v7h-1.6zM28.4 4H30v5h-1.6z" />
+      <path d="M15 15a9 7.5 0 0 1 18 0z" />
+      <path d="M15.5 16.5h17l1 5.5h-19zM13 23.5h22l1 5.5H12zM10.5 30.5h27l1 5.5h-29zM8 37.5h32V43H8zM5 43h38v3H5z" />
+      <path className={doorClass} d="M22.5 17.8h3V22h-3zM22 24.8h4V29h-4zM21.5 31.8h5V36h-5zM20 46v-4.5a4 4 0 0 1 8 0V46z" />
+    </svg>
+  );
+}
+
+export function Logo({ href = '/', name = 'Tirupati Flat', subtitle, light = false }: { href?: string; name?: string; subtitle?: string; light?: boolean }) {
   return (
     <Link href={href} className="group flex items-center gap-2.5" aria-label="Home">
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-sm transition-transform group-hover:scale-105">
-        <Home className="h-5 w-5" strokeWidth={2.2} />
+        <TempleMark />
       </span>
       <span className="leading-tight">
         <span className={`block font-display text-lg font-semibold ${light ? 'text-white' : 'text-stone-900'}`}>
           {name}
         </span>
-        <span className={`block text-[11px] font-medium ${light ? 'text-white/70' : 'text-stone-500'}`}>{subtitle}</span>
+        {subtitle && <span className={`block text-[11px] font-medium ${light ? 'text-white/70' : 'text-stone-500'}`}>{subtitle}</span>}
       </span>
     </Link>
   );

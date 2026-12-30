@@ -2,7 +2,7 @@
    mobile networks. Pages: network first, cached copy if offline.
    Build assets (/_next/static, hashed): cache first. Data (Firestore) is never
    cached here — the Firebase SDK talks to Google directly. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = `shell-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
 const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
