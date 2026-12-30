@@ -2,6 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-sans: 'Plus Jakarta Sans Variable';
+  --font-display: 'Fraunces Variable';
+}
+
+
 @layer base {
   html {
     scroll-behavior: smooth;

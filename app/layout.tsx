@@ -1,21 +1,10 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
+// Fonts ship with the app (npm), so builds never depend on Google Fonts.
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/fraunces';
 import './globals.css';
 import { ToastProvider } from '@/components/ui';
 import { PwaRegister } from '@/components/Pwa';
-
-const sans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-sans',
-  display: 'swap',
-});
-
-const display = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-display',
-  display: 'swap',
-  weight: ['500', '600', '700'],
-});
 
 export const metadata: Metadata = {
   title: 'Tirupati Flat — A peaceful stay for devotees',
@@ -39,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+    <html lang="en">
       <body className="flex min-h-screen flex-col font-sans">
         <ToastProvider>{children}</ToastProvider>
         <PwaRegister />
