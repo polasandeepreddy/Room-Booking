@@ -9,6 +9,8 @@ function istDate(days: number): string {
 
 /** Clicks "Next month" until the day button with this exact label is shown. */
 async function showDay(page: Page, iso: string, suffix = '') {
+  // Wait until the calendar has loaded (it shows a placeholder at first).
+  await expect(page.getByRole('button', { name: /^\d{4}-\d{2}-\d{2}/ }).first()).toBeVisible();
   const day = page.getByRole('button', { name: iso + suffix, exact: true });
   for (let i = 0; i < 4 && !(await day.isVisible()); i++) {
     await page.getByRole('button', { name: 'Next month' }).click();
