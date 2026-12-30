@@ -67,6 +67,15 @@ The site is now live at `https://<project-id>.web.app`. Repeat `npm run deploy` 
 3. Push the code. Then **Actions → Send booking emails → Run workflow** to test it. A green tick means it worked; open the run to see what was sent.
 4. Delete the local `service-account.json` if you no longer need it.
 
+### 5b. Backup email timer (Google Apps Script, free)
+GitHub's timer can be late or skip runs. This starts the same job every 5 minutes from your Google account. Both can be on: the job never runs twice at once and never sends an email twice.
+1. GitHub → **Settings → Developer settings → Fine-grained tokens → Generate new token**. Repository access: only this repo. Permissions → Repository → **Actions: Read and write**. Copy the token.
+2. <https://script.google.com> → **New project** → replace the code with `notifier/google-timer.gs` → save.
+3. **Project Settings → Script properties** → add `GITHUB_TOKEN` with the token as its value.
+4. In the editor choose the function **setup** → **Run** → allow access.
+
+When the token expires, Google emails you that the script failed. Make a new token and replace the value in step 3.
+
 ### 6. Automatic deploys from GitHub (optional, recommended)
 Every push to `main` builds the site and deploys it to Firebase Hosting (`.github/workflows/deploy.yml`).
 1. Google Cloud console → **IAM** → find the `firebase-adminsdk-…@tirupati-room.iam.gserviceaccount.com` account → **Edit** → add the roles **Firebase Hosting Admin**, **Firebase Rules Admin** and **API Keys Viewer**.
