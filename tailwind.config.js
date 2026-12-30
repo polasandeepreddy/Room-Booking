@@ -7,26 +7,26 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        // Primary brand colour — calm deep green
+        // Primary brand colour — temple maroon
         brand: {
-          50: '#F0F7F5',
-          100: '#DCEDE8',
-          200: '#B9DBD1',
-          300: '#8CC2B3',
-          400: '#5DA391',
-          500: '#3D8774',
-          600: '#2C6D5D',
-          700: '#25584C',
-          800: '#20473E',
-          900: '#1C3B34',
-          950: '#0E211C',
+          50: '#FBF3F1',
+          100: '#F6E1DC',
+          200: '#ECC2B8',
+          300: '#DB9787',
+          400: '#C46552',
+          500: '#A8402F',
+          600: '#8E2E22',
+          700: '#7A2018',
+          800: '#641A15',
+          900: '#4F1613',
+          950: '#2B0B0A',
         },
         // Warm neutral page backgrounds
         sand: {
-          50: '#FBFAF7',
-          100: '#F5F2EC',
-          200: '#EAE4D9',
-          300: '#DAD1C1',
+          50: '#FFF9EE',
+          100: '#FBF0DC',
+          200: '#F1E0C0',
+          300: '#E2CA9C',
         },
         // Highlight colour, used sparingly
         sun: {

@@ -37,7 +37,7 @@ test('guest sends a request for the whole flat', async ({ page }) => {
 
   // 7 people is more than one bedroom takes, so both bedrooms are needed.
   const more = page.getByRole('button', { name: 'More guests' });
-  for (let i = 0; i < 6; i++) await more.click();
+  for (let i = 2; i < 7; i++) await more.click(); // the form starts at 2
   await expect(page.locator('#f-guests')).toHaveText('7');
   await expect(page.getByText('Whole flat', { exact: true })).toBeVisible();
 
