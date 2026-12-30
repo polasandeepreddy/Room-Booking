@@ -1,0 +1,162 @@
+rules_version = '2';
+
+// Security model
+// - Guests have no account. They may only CREATE a pending request together with
+//   its holds, and answer their own reminder using the secret token from the email.
+// - holds/{room_bookingId} stores the exact times a booking occupies a room.
+//   Every new hold must rewrite locks/{room} in the same commit. The website
+//   checks for overlaps in a transaction that has read that lock, so when two
+//   guests book at the same moment one is retried, sees the other's hold and is
+//   refused. Rules cannot compare a hold with all others, so a tampered client
+//   could still send an overlapping REQUEST; approving it checks again.
+// - Only admins (a document in admins/{uid}) can read guest details.
+// - A request can leave "pending" only once, so the first admin to approve or
+//   reject it closes it for everyone else.
+// - The notifier job uses the Admin SDK and is not subject to these rules.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function adminPath() { return /databases/$(database)/documents/admins/$(request.auth.uid); }
+    function isAdmin() { return signedIn() && exists(adminPath()); }
+    function isOwner() { return signedIn() && exists(adminPath()) && get(adminPath()).data.role == 'owner'; }
+    function bookingPath(id) { return /databases/$(database)/documents/bookings/$(id); }
+    function holdPath(room, id) {
+      let holdId = room + '_' + id;
+      return /databases/$(database)/documents/holds/$(holdId);
+    }
+    function isDate(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$'); }
+    function isTime(v) { return v is string && v.matches('^[0-9]{2}:[0-9]{2}$'); }
+
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow read: if isAdmin();
+      allow create, delete: if isOwner();
+      allow update: if isOwner()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'notify']));
+    }
+
+    match /bookings/{id} {
+      allow read: if isAdmin();
+      allow create: if validNewRequest();
+      allow update: if adminUpdate() || guestAnswer();
+      allow delete: if isOwner();
+
+      function validNewRequest() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['ref', 'guestName', 'mobile', 'email', 'guests', 'checkInDate', 'checkInTime',
+                                 'checkOutDate', 'checkOutTime', 'nights', 'rooms', 'note', 'purpose', 'status', 'token',
+                                 'guestResponse', 'createdAt'])
+          && d.keys().hasAll(['ref', 'guestName', 'mobile', 'email', 'guests', 'checkInDate', 'checkInTime',
+                              'checkOutDate', 'checkOutTime', 'nights', 'rooms', 'status', 'token', 'createdAt'])
+          && d.status == 'pending'
+          && d.get('guestResponse', null) == null
+          && d.createdAt == request.time
+          && d.ref is string && d.ref.size() <= 12
+          && d.guestName is string && d.guestName.size() >= 2 && d.guestName.size() <= 100
+          && d.mobile is string && d.mobile.size() >= 8 && d.mobile.size() <= 16
+          && d.email is string && d.email.size() <= 200 && d.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+          && d.guests is int && d.guests >= 1 && d.guests <= 30
+          && isDate(d.checkInDate) && isDate(d.checkOutDate) && d.checkOutDate >= d.checkInDate
+          && isTime(d.checkInTime) && isTime(d.checkOutTime)
+          && d.checkOutDate + 'T' + d.checkOutTime > d.checkInDate + 'T' + d.checkInTime
+          && existsAfter(holdPath(d.rooms[0], id)) && existsAfter(holdPath(d.rooms[d.rooms.size() - 1], id))
+          && d.nights is list && d.nights.size() >= 1 && d.nights.size() <= 31 && d.nights[0] == d.checkInDate
+          && d.rooms is list && d.rooms.size() >= 1 && d.rooms.size() <= 2 && d.rooms.hasOnly(['room1', 'room2'])
+          && d.token is string && d.token.size() >= 32
+          && d.get('purpose', '') is string && d.get('purpose', '').size() <= 50
+          && (!('note' in d) || (d.note is string && d.note.size() <= 500));
+      }
+
+      function adminUpdate() {
+        let before = resource.data.status;
+        let after = request.resource.data.status;
+        // Admins may also override the room allocation (rooms / allocation /
+        // autoRooms); guests can never touch these fields.
+        return isAdmin()
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['token', 'ref', 'notify'])
+          && request.resource.data.rooms is list
+          && request.resource.data.rooms.size() <= 2
+          && request.resource.data.rooms.hasOnly(['room1', 'room2'])
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['rooms', 'allocation', 'autoRooms'])
+              || before in ['pending', 'approved'])
+          && (before == after
+              || (before == 'pending' && after in ['approved', 'rejected'])
+              || (before == 'approved' && after == 'cancelled'));
+      }
+
+      // "I'm coming" / "I can't come" from the reminder email.
+      function guestAnswer() {
+        let d = request.resource.data;
+        let keys = d.diff(resource.data).affectedKeys();
+        return d.get('proof', '') == resource.data.token
+          && resource.data.status in ['pending', 'approved']
+          && d.respondedAt == request.time
+          && (
+            (d.guestResponse == 'coming' && d.status == resource.data.status
+              && keys.hasOnly(['guestResponse', 'respondedAt', 'proof']))
+            ||
+            (d.guestResponse == 'cant_come' && d.status == 'cancelled' && d.cancelledBy == 'guest'
+              && d.cancelledAt == request.time
+              && keys.hasOnly(['guestResponse', 'respondedAt', 'proof', 'status', 'cancelledBy', 'cancelledAt']))
+          );
+      }
+    }
+
+    match /holds/{holdId} {
+      // Public on purpose: only room + times + an opaque booking id, used to
+      // show guests which times are taken.
+      allow read: if true;
+      allow create: if validHold(holdId) && locksRoom() && (isAdmin() || guestHold());
+      allow update: if false;
+      allow delete: if isAdmin()
+        || getAfter(bookingPath(resource.data.bookingId)).data.status in ['cancelled', 'rejected'];
+
+      function validHold(holdId) {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['bookingId', 'room', 'start', 'end'])
+          && d.bookingId is string
+          && d.room in ['room1', 'room2']
+          && isMoment(d.start) && isMoment(d.end) && d.end > d.start
+          && holdId == d.room + '_' + d.bookingId;
+      }
+
+      function isMoment(v) { return v is string && v.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$'); }
+
+      // The room's lock must be rewritten in this same commit.
+      function locksRoom() {
+        let d = request.resource.data;
+        let lock = getAfter(/databases/$(database)/documents/locks/$(d.room)).data;
+        return lock.bookingId == d.bookingId && lock.at == request.time;
+      }
+
+      // A guest may only create holds in the same write that creates their new request.
+      function guestHold() {
+        let id = request.resource.data.bookingId;
+        let b = getAfter(bookingPath(id)).data;
+        return !exists(bookingPath(id))
+          && b.status == 'pending'
+          && request.resource.data.room in b.rooms
+          && request.resource.data.start == b.checkInDate + 'T' + b.checkInTime
+          && request.resource.data.end == b.checkOutDate + 'T' + b.checkOutTime;
+      }
+    }
+
+    // One per room; see the note at the top. Contains nothing private.
+    match /locks/{room} {
+      allow read: if true;
+      allow create, update: if room in ['room1', 'room2']
+        && request.resource.data.keys().hasOnly(['bookingId', 'at'])
+        && request.resource.data.at == request.time
+        && (isAdmin() || (!exists(bookingPath(request.resource.data.bookingId))
+            && existsAfter(holdPath(room, request.resource.data.bookingId))));
+      allow delete: if false;
+    }
+  }
+}

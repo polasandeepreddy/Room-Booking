@@ -1,45 +1,48 @@
-import type { Metadata } from 'next';
-import { Outfit, Playfair_Display } from 'next/font/google';
+import type { Metadata, Viewport } from 'next';
+import { Plus_Jakarta_Sans, Fraunces } from 'next/font/google';
 import './globals.css';
-import { AuthProvider } from '@/context/AuthContext';
+import { ToastProvider } from '@/components/ui';
+import { PwaRegister } from '@/components/Pwa';
 
-const outfit = Outfit({
+const sans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-outfit',
+  variable: '--font-sans',
   display: 'swap',
 });
 
-const playfair = Playfair_Display({
+const display = Fraunces({
   subsets: ['latin'],
-  variable: '--font-playfair',
+  variable: '--font-display',
   display: 'swap',
+  weight: ['500', '600', '700'],
 });
 
 export const metadata: Metadata = {
-  title: 'Comfortable 2-Room Flat | Accommodation Booking System',
-  description: 'Book the Comfortable 2-Room Flat (1 Flat • 2 Rooms • Up to 10 Persons). A clean, comfortable and secure place for your stay with real-time availability.',
-  keywords: ['Flat booking', 'Room booking', 'Double Bed Room', '2-room flat', 'Accommodation reservation'],
+  title: 'Tirupati Flat — A peaceful stay for devotees',
+  description: 'Request a stay in our 2-bedroom flat in Tirupati. Pick your dates, send a request, and get a confirmation by email.',
+  manifest: '/manifest.webmanifest',
+  applicationName: 'Tirupati Flat',
+  appleWebApp: { capable: true, title: 'Tirupati Flat', statusBarStyle: 'default' },
+  icons: {
+    icon: [{ url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+    apple: '/icons/apple-touch-icon.png',
+  },
+  robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export const viewport: Viewport = {
+  themeColor: '#25584C',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`dark scroll-smooth ${outfit.variable} ${playfair.variable}`}>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-screen bg-[#090D16] text-slate-100 flex flex-col antialiased selection:bg-amber-500 selection:text-slate-950 font-sans">
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+      <body className="flex min-h-screen flex-col font-sans">
+        <ToastProvider>{children}</ToastProvider>
+        <PwaRegister />
       </body>
     </html>
   );

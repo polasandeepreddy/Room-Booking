@@ -1,8 +1,17 @@
 node_modules/
 .next/
+out/
 .env
 .env.local
-node_modules/
-.next/
-.env
-.env.local
+.firebase/
+notifier/node_modules/
+service-account*.json
+*.log
+
+# Old SQLite data (has personal details) and local tool files: never commit
+*.db
+*.db-shm
+*.db-wal
+tsconfig.tsbuildinfo
+.claude/
+firebase-debug.log

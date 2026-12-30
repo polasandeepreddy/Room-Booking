@@ -1,17 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'images.unsplash.com',
-      },
-    ],
-  },
-  experimental: {
-    serverComponentsExternalPackages: ['better-sqlite3', 'bcryptjs'],
-  },
+  // Firebase Hosting (free Spark plan) serves static files only, so the whole
+  // site is exported to ./out at build time. All data lives in Firestore.
+  output: 'export',
+  trailingSlash: true,
+  images: { unoptimized: true },
 };
 
 export default nextConfig;

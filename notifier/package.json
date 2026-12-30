@@ -1,0 +1,21 @@
+{
+  "name": "tirupati-flat-notifier",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/run.ts",
+    "dry-run": "tsx src/run.ts --dry-run",
+    "make-owner": "tsx src/make-owner.ts",
+    "test": "tsx --test src/plan.test.ts src/allocation.test.ts src/slots.test.ts"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "nodemailer": "^6.9.16"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.10",
+    "@types/nodemailer": "^6.4.17",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

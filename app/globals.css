@@ -2,49 +2,115 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --font-outfit: 'Outfit', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-playfair: 'Playfair Display', Georgia, serif;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-sand-50 text-stone-800 antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    @apply text-stone-900;
+  }
+
+  ::selection {
+    @apply bg-brand-200 text-brand-950;
+  }
+
+  /* Keep the native date/time pickers readable on the light theme */
+  input[type='date'],
+  input[type='time'] {
+    color-scheme: light;
+  }
 }
 
-html {
-  scroll-behavior: smooth;
-}
+@layer components {
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold
+      transition-colors duration-150 select-none
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand-700 text-white shadow-sm hover:bg-brand-800 active:bg-brand-900;
+  }
+  .btn-secondary {
+    @apply border border-stone-300 bg-white text-stone-800 shadow-sm hover:border-stone-400 hover:bg-stone-50;
+  }
+  .btn-ghost {
+    @apply text-stone-600 hover:bg-stone-100 hover:text-stone-900;
+  }
+  .btn-danger {
+    @apply bg-rose-600 text-white shadow-sm hover:bg-rose-700;
+  }
+  .btn-danger-soft {
+    @apply bg-rose-50 text-rose-700 hover:bg-rose-100;
+  }
+  .btn-sm {
+    @apply rounded-lg px-3 py-1.5 text-xs;
+  }
+  .btn-lg {
+    @apply px-6 py-3.5 text-base;
+  }
+  .btn-icon {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-stone-500 transition-colors
+      hover:bg-stone-100 hover:text-stone-900
+      focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500;
+  }
 
-body {
-  font-family: var(--font-outfit);
-  background-color: #090D16;
-  color: #F8FAFC;
-  overflow-x: hidden;
-}
+  /* ---------- Forms ---------- */
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-stone-700;
+  }
+  .input {
+    @apply block w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm text-stone-900 shadow-sm
+      placeholder:text-stone-400 outline-none transition
+      focus:border-brand-500 focus:ring-4 focus:ring-brand-100
+      disabled:bg-stone-100 disabled:text-stone-500;
+  }
+  .input-invalid {
+    @apply border-rose-400 focus:border-rose-500 focus:ring-rose-100;
+  }
+  .hint {
+    @apply mt-1.5 text-xs text-stone-500;
+  }
+  .error-text {
+    @apply mt-1.5 text-xs font-medium text-rose-600;
+  }
 
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
+  /* ---------- Surfaces ---------- */
+  .card {
+    @apply rounded-2xl border border-stone-200/80 bg-white shadow-soft;
+  }
+  .card-pad {
+    @apply p-5 sm:p-6;
+  }
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-brand-600;
+  }
 
-::-webkit-scrollbar-track {
-  background: #0F172A;
-}
+  /* ---------- Tables ---------- */
+  .table-base {
+    @apply w-full text-left text-sm;
+  }
+  .table-base thead th {
+    @apply whitespace-nowrap border-b border-stone-200 bg-stone-50 px-4 py-3 text-xs font-semibold uppercase tracking-wide text-stone-500;
+  }
+  .table-base tbody td {
+    @apply border-b border-stone-100 px-4 py-3.5 align-middle;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
 
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #D4AF37;
-}
-
-/* Glassmorphism utility */
-.glass-panel {
-  background: rgba(15, 23, 42, 0.75);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(212, 175, 55, 0.2);
-}
-
-.gold-glow {
-  box-shadow: 0 0 35px -5px rgba(212, 175, 55, 0.25);
+  .skeleton {
+    @apply animate-pulse rounded-lg bg-stone-200/70;
+  }
 }

@@ -1,0 +1,55 @@
+# Checks every push and pull request: the site type-checks and builds,
+# and the email notifier type-checks and passes its tests.
+# It deploys nothing and needs no secrets. Deploys are in deploy.yml.
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore:
+      - '_legacy/**'
+      - '**.md'
+  pull_request:
+  workflow_dispatch: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  site:
+    name: Site — typecheck + build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      # Built without Firebase settings on purpose: proves the static export
+      # compiles. The real build with settings happens in deploy.yml.
+      - run: npm run build
+
+  notifier:
+    name: Notifier — typecheck + tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: notifier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notifier/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -p . --noEmit
+      - run: npm test

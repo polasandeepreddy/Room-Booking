@@ -1,0 +1,61 @@
+# Free email notifier for the booking site.
+# Runs every 5 minutes on GitHub's servers (free for public repos), reads
+# Firestore and sends any emails that are due. See SETUP.md, step 5.
+name: Send booking emails
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch: {}
+
+# Never run two copies at once, so an email can't be sent twice.
+concurrency:
+  group: notifier
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: write # only used by the keep-alive step below
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            lib
+            notifier
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notifier/package-lock.json
+
+      - name: Install
+        working-directory: notifier
+        run: npm ci --no-audit --no-fund
+
+      - name: Send due emails
+        working-directory: notifier
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SITE_URL: ${{ vars.SITE_URL }}
+          MAIL_FROM_NAME: ${{ vars.MAIL_FROM_NAME }}
+          # Later: WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID, WHATSAPP_TEMPLATES, TTD_WEBHOOK_URL
+        run: npm start
+
+      # GitHub pauses scheduled workflows after 60 days without commits.
+      # Re-enabling once a day keeps the reminders running forever.
+      - name: Keep schedule alive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H%M)" \< "0010" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/notify.yml/enable" || true
+          fi

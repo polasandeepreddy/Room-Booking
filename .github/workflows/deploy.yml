@@ -1,0 +1,74 @@
+# Deploys the website to Firebase Hosting (free) on every push to main.
+# Needs (GitHub → Settings → Secrets and variables → Actions):
+#   secret   FIREBASE_SERVICE_ACCOUNT  — same JSON key the email job uses
+#   variables NEXT_PUBLIC_FIREBASE_*    — the public web config (see .env.example)
+#   variable  FIREBASE_PROJECT_ID       — e.g. tirupati-room
+name: Deploy website
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'notifier/**'
+      - '_legacy/**'
+      - '**.md'
+      - '.github/workflows/notify.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-hosting
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check and build static site
+        env:
+          NEXT_PUBLIC_FIREBASE_API_KEY: ${{ vars.NEXT_PUBLIC_FIREBASE_API_KEY }}
+          NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
+          NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID }}
+          NEXT_PUBLIC_FIREBASE_APP_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_APP_ID }}
+        run: |
+          if [ -z "$NEXT_PUBLIC_FIREBASE_API_KEY" ]; then
+            echo "::error::Add the NEXT_PUBLIC_FIREBASE_* repository variables first (see SETUP.md)."; exit 1
+          fi
+          npm run typecheck
+          npm run build
+
+      # Security rules go first, so the new site never runs against old rules.
+      # The key is written to the runner's temp folder only and removed afterwards.
+      - name: Deploy Firestore security rules
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+        run: |
+          KEY="$RUNNER_TEMP/sa.json"
+          printf '%s' "$SA_JSON" > "$KEY"
+          GOOGLE_APPLICATION_CREDENTIALS="$KEY" npx --yes firebase-tools@13 deploy \
+            --only firestore:rules --project "$PROJECT_ID" --non-interactive
+          rm -f "$KEY"
+
+      - name: Deploy to Firebase Hosting (live channel)
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.FIREBASE_PROJECT_ID }}
+          channelId: live
