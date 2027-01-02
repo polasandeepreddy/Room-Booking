@@ -110,7 +110,7 @@ main ─┬─ CD: security rules + site → https://tirupati-room.web.app
 6. Something went wrong in production? Firebase console → Hosting → **Release history → Roll back** to the previous version (instant), then fix it with a new PR.
 
 ## Everyday use
-* **Admins:** open `/admin/` (it can be installed on the phone home screen too). Waiting requests show at the top; **Approve** or **Reject**. If another admin got there first, you'll see who.
+* **Admins:** open `/admin/` (to install it on a phone, tap **Install app** on the login page). Waiting requests show at the top; **Approve** or **Reject**. If another admin got there first, you'll see who.
 * **New booking:** open the main link and log in; admins enter bookings for guests. The public cannot see or book anything. Guests only get emails, with buttons to say if they are coming.
 
 ## Adding WhatsApp or the TTD app later

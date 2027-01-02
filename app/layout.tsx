@@ -7,8 +7,8 @@ import { ToastProvider } from '@/components/ui';
 import { PwaRegister } from '@/components/Pwa';
 
 export const metadata: Metadata = {
-  title: 'Tirupati Flat — A peaceful stay for devotees',
-  description: 'Request a stay in our 2-bedroom flat in Tirupati. Pick your dates, send a request, and get a confirmation by email.',
+  title: 'Tirupati Flat — Admin',
+  description: 'Bookings for our 2-bedroom flat in Tirupati. For admins only.',
   manifest: '/manifest.webmanifest',
   applicationName: 'Tirupati Flat',
   appleWebApp: { capable: true, title: 'Tirupati Flat', statusBarStyle: 'default' },

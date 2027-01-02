@@ -5,6 +5,17 @@ import { Download, Share, X } from 'lucide-react';
 
 type BIPEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
+// The browser offers installation once, often before login has finished and any
+// install button is on screen, so keep the offer until a button needs it.
+let savedOffer: BIPEvent | null = null;
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    savedOffer = e as BIPEvent;
+  });
+  window.addEventListener('appinstalled', () => (savedOffer = null));
+}
+
 /** Registers the service worker once (offline shell + faster repeat visits). */
 export function PwaRegister() {
   useEffect(() => {
@@ -25,10 +36,8 @@ export function InstallButton() {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone;
     if (standalone) return setInstalled(true);
     setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BIPEvent);
-    };
+    setEvt(savedOffer);
+    const onPrompt = (e: Event) => setEvt(e as BIPEvent);
     const onInstalled = () => setInstalled(true);
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -49,6 +58,7 @@ export function InstallButton() {
           if (evt) {
             await evt.prompt();
             await evt.userChoice.catch(() => {});
+            savedOffer = null; // an offer can be used only once
             setEvt(null);
           } else setShowIosHint(true);
         }}

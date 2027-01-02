@@ -43,6 +43,15 @@ test('the public only sees the login form', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Send booking request' })).toHaveCount(0);
 });
 
+test('the phone app can be installed from the login page and opens the dashboard', async ({ page, request }) => {
+  // The browser may offer installation before the login form is on screen.
+  await page.addInitScript(() => window.addEventListener('load', () => window.dispatchEvent(new Event('beforeinstallprompt', { cancelable: true }))));
+  await page.goto('/admin/');
+  await expect(page.locator('#a-pass')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Install app' })).toBeVisible();
+  expect((await (await request.get('/manifest.webmanifest')).json()).start_url).toBe('/admin/');
+});
+
 test('the database refuses visitors who are not logged in', async ({ request }) => {
   const base = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
   for (const path of ['settings/public', 'bookings', 'holds', 'locks/room1', 'admins']) {
