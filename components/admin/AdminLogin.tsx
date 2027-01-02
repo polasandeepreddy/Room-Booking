@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { LogIn } from 'lucide-react';
 import { Alert, Field, Logo, PasswordInput, Spinner } from '@/components/ui';
+import { InstallButton } from '@/components/Pwa';
 import { adminResetPassword, adminSignIn, friendlyAuthError } from '@/lib/admin';
 
 export function AdminLogin() {
@@ -61,6 +62,9 @@ export function AdminLogin() {
             Forgot password?
           </button>
         </form>
+        <div className="mt-6 flex justify-center">
+          <InstallButton />
+        </div>
       </div>
     </div>
   );

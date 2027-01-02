@@ -2,10 +2,10 @@
    mobile networks. Pages: network first, cached copy if offline.
    Build assets (/_next/static, hashed): cache first. Data (Firestore) is never
    cached here — the Firebase SDK talks to Google directly. */
-const VERSION = 'v3';
+const VERSION = 'v4'; // raise to clear old pages saved on phones
 const SHELL = `shell-${VERSION}`;
 const ASSETS = `assets-${VERSION}`;
-const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
+const PRECACHE = ['/', '/admin/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting()));
