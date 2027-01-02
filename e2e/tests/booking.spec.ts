@@ -132,6 +132,7 @@ test('a new admin must replace the temporary password at first login', async ({ 
 
   // The new password works and the question is not asked again.
   await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page.locator('#a-pass')).toBeVisible(); // logging out has finished
   await logIn(page, '/admin/', 'admin2@e2e.test', 'my-own-pass-456');
   await expect(page.getByRole('button', { name: /Requests/ }).first()).toBeVisible();
 });

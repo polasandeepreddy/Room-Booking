@@ -19,6 +19,9 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     timezoneId: 'Asia/Kolkata',
+    // CI has no graphics card: animating the 3D banner there makes the page too
+    // slow to test. This uses the site's own still version of the banner.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [{ name: 'phone', use: { ...devices['Pixel 7'] } }],
 });
