@@ -111,7 +111,7 @@ main ─┬─ CD: security rules + site → https://tirupati-room.web.app
 
 ## Everyday use
 * **Admins:** open `/admin/` (to install it on a phone, tap **Install app** on the login page). Waiting requests show at the top; **Approve** or **Reject**. If another admin got there first, you'll see who.
-* **New booking:** open the main link and log in; admins enter bookings for guests. The public cannot see or book anything. Guests only get emails, with buttons to say if they are coming.
+* **New booking:** open `/admin/` → **New booking** (or the main link) and log in; admins enter bookings for guests. The public cannot see or book anything. Guests only get emails, with buttons to say if they are coming.
 
 ## Adding WhatsApp or the TTD app later
 Notification channels live in `notifier/src/channels/`. Each message is built once and passed to every enabled channel.

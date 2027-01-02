@@ -108,6 +108,40 @@ test('a booking can be made without an email', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Request sent/ })).toBeVisible();
 });
 
+test('admin books and approves without leaving the dashboard', async ({ page }) => {
+  await logIn(page, '/admin/');
+  await page.getByRole('button', { name: 'New booking' }).click();
+  await (await showDay(page, istDate(25))).click();
+  await (await showDay(page, istDate(26))).click();
+  await page.locator('#f-guestName').fill('Dashboard Guest');
+  await page.locator('#f-purpose').selectOption('Tirumala darshan');
+  await page.locator('#f-mobile').fill('9876543212');
+  await page.getByRole('button', { name: 'Send booking request' }).click();
+  await page.getByRole('button', { name: 'Open requests to approve it' }).click();
+  const card = page.getByRole('listitem').filter({ hasText: 'Dashboard Guest' });
+  await card.getByRole('button', { name: 'Approve' }).click();
+  await expect(page.getByText('Approved — Dashboard Guest')).toBeVisible();
+});
+
+test('the dashboard form refuses missing or wrong details and booked dates', async ({ page }) => {
+  await logIn(page, '/admin/#book');
+  const send = page.getByRole('button', { name: 'Send booking request' });
+  await expect(await showDay(page, middle, ', not available')).toBeDisabled(); // whole flat already booked
+
+  await send.click(); // nothing filled in
+  await expect(page.getByText('Choose your check-in date.')).toBeVisible();
+  await expect(page.getByText('Please enter your full name.')).toBeVisible();
+  await expect(page.getByText('Choose the purpose of your visit.')).toBeVisible();
+  await expect(page.getByText('Enter a 10-digit mobile number.')).toBeVisible();
+
+  await page.locator('#f-mobile').fill('12345');
+  await page.locator('#f-email').fill('not-an-email');
+  await send.click();
+  await expect(page.getByText('Enter a 10-digit mobile number.')).toBeVisible();
+  await expect(page.getByText('Enter a valid email, or leave it empty.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Request sent/ })).toHaveCount(0);
+});
+
 test('no more than 5 admins can be added', async ({ page }) => {
   await logIn(page, '/admin/#team');
   const add = page.getByRole('button', { name: 'Add', exact: true });

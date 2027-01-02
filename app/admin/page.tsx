@@ -2,9 +2,10 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CalendarDays, ExternalLink, Inbox, LogOut, Settings, Users } from 'lucide-react';
+import { CalendarDays, CalendarPlus, ExternalLink, Inbox, LogOut, Settings, Users } from 'lucide-react';
 import { Alert, Logo, PageLoader } from '@/components/ui';
 import { AdminGate } from '@/components/admin/AdminGate';
+import { BookingForm } from '@/components/BookingForm';
 import { RequestsPanel } from '@/components/admin/RequestsPanel';
 import { CalendarPanel } from '@/components/admin/CalendarPanel';
 import { SettingsPanel } from '@/components/admin/SettingsPanel';
@@ -13,7 +14,7 @@ import { adminSignOut } from '@/lib/admin';
 import { subscribeBookings, subscribeSettings } from '@/lib/booking';
 import type { AdminProfile, Booking, SiteSettings } from '@/lib/types';
 
-type Tab = 'requests' | 'calendar' | 'settings' | 'team';
+type Tab = 'requests' | 'book' | 'calendar' | 'settings' | 'team';
 
 export default function AdminPage() {
   return <AdminGate>{(me) => <Dashboard me={me} />}</AdminGate>;
@@ -30,7 +31,7 @@ function Dashboard({ me }: { me: AdminProfile }) {
 
   useEffect(() => {
     const fromHash = window.location.hash.replace('#', '') as Tab;
-    if (['requests', 'calendar', 'settings', 'team'].includes(fromHash)) setTab(fromHash);
+    if (['requests', 'book', 'calendar', 'settings', 'team'].includes(fromHash)) setTab(fromHash);
   }, []);
   useEffect(() => {
     history.replaceState(null, '', `#${tab}`);
@@ -43,6 +44,7 @@ function Dashboard({ me }: { me: AdminProfile }) {
 
   const tabs: { id: Tab; label: string; icon: React.ElementType; badge?: number }[] = [
     { id: 'requests', label: 'Requests', icon: Inbox, badge: pending },
+    { id: 'book', label: 'New booking', icon: CalendarPlus },
     { id: 'calendar', label: 'Calendar', icon: CalendarDays },
     { id: 'settings', label: 'Settings', icon: Settings },
     { id: 'team', label: 'Team', icon: Users },
@@ -55,7 +57,7 @@ function Dashboard({ me }: { me: AdminProfile }) {
           <Logo href="/admin/" name={settings?.propertyName} subtitle="Admin" />
           <div className="flex items-center gap-1">
             <span className="hidden text-sm text-stone-500 sm:inline">Hi, {me.name.split(' ')[0]}</span>
-            <Link href="/" className="btn-icon" aria-label="New booking" title="New booking">
+            <Link href="/" className="btn-icon" aria-label="Home page" title="Home page">
               <ExternalLink className="h-5 w-5" />
             </Link>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => adminSignOut()}>
@@ -88,6 +90,8 @@ function Dashboard({ me }: { me: AdminProfile }) {
           <PageLoader />
         ) : tab === 'requests' ? (
           <RequestsPanel bookings={bookings} me={me} settings={settings} />
+        ) : tab === 'book' ? (
+          <BookingForm embedded onOpenRequests={() => setTab('requests')} />
         ) : tab === 'calendar' ? (
           <CalendarPanel bookings={bookings} settings={settings} />
         ) : tab === 'settings' ? (
@@ -98,7 +102,7 @@ function Dashboard({ me }: { me: AdminProfile }) {
       </main>
 
       {/* Mobile bottom navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden">
         {tabs.map((t) => (
           <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${tab === t.id ? 'text-brand-700' : 'text-stone-500'}`}>
             <t.icon className="h-5 w-5" />
