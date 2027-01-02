@@ -1,7 +1,6 @@
 'use client';
 
 import React, { Suspense, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { CheckCircle2, HeartHandshake, XCircle } from 'lucide-react';
 import { Alert, Logo, PageLoader, Spinner } from '@/components/ui';
@@ -78,9 +77,6 @@ function Respond() {
                 <p className="mt-2 text-sm text-stone-600">Thank you for letting us know. The dates are now open for other devotees, and the hosts have been told.</p>
               </>
             )}
-            <Link href="/" className="btn btn-secondary mt-6">
-              Back to the booking page
-            </Link>
           </div>
         ) : (
           <div className="card card-pad">

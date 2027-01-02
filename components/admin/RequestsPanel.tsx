@@ -103,7 +103,7 @@ function BookingCard({ b, me, settings, today }: { b: Booking; me: AdminProfile;
     setBusy('approve');
     try {
       await approveBooking(b.id, actor);
-      toast.success(`Approved — ${b.guestName} will get a confirmation email.`);
+      toast.success(b.email ? `Approved — ${b.guestName} will get a confirmation email.` : `Approved — ${b.guestName} has no email, so please tell them yourself.`);
     } catch (e: any) {
       toast.error(e instanceof AlreadyHandledError ? e.message : `Couldn’t approve: ${e.message}`);
     } finally {
@@ -171,9 +171,11 @@ function BookingCard({ b, me, settings, today }: { b: Booking; me: AdminProfile;
           <a className="btn btn-secondary btn-sm" href={wa} target="_blank" rel="noreferrer">
             <MessageCircle className="h-4 w-4" /> WhatsApp
           </a>
-          <a className="btn btn-secondary btn-sm max-w-full" href={`mailto:${b.email}`}>
-            <Mail className="h-4 w-4 shrink-0" /> <span className="truncate">{b.email}</span>
-          </a>
+          {b.email && (
+            <a className="btn btn-secondary btn-sm max-w-full" href={`mailto:${b.email}`}>
+              <Mail className="h-4 w-4 shrink-0" /> <span className="truncate">{b.email}</span>
+            </a>
+          )}
         </div>
 
         <div className="mt-3 space-y-0.5 text-xs text-stone-500">
@@ -225,9 +227,11 @@ function ResponseBadge({ b, daysToGo }: { b: Booking; daysToGo: number }) {
 function EmailTrail({ b, n }: { b: Booking; n: Record<string, any> }) {
   const items: { ok: boolean; label: string }[] = [];
   items.push({ ok: !!n.adminNew, label: n.adminNew ? 'Admins emailed' : 'Admin email queued' });
-  if (b.status === 'approved') items.push({ ok: !!n.confirmed, label: n.confirmed ? 'Confirmation sent' : 'Confirmation queued' });
-  if (n.reminders) items.push({ ok: true, label: `${n.reminders} reminder${n.reminders > 1 ? 's' : ''} sent` });
-  if (n.finalAlert) items.push({ ok: true, label: 'Final note sent' });
+  // The notifier records guest messages as done even when there is no address to send to.
+  if (!b.email) items.push({ ok: false, label: 'No guest email — contact them by phone' });
+  else if (b.status === 'approved') items.push({ ok: !!n.confirmed, label: n.confirmed ? 'Confirmation sent' : 'Confirmation queued' });
+  if (b.email && n.reminders) items.push({ ok: true, label: `${n.reminders} reminder${n.reminders > 1 ? 's' : ''} sent` });
+  if (b.email && n.finalAlert) items.push({ ok: true, label: 'Final note sent' });
   if (n.lastError) items.push({ ok: false, label: `Last email error: ${String(n.lastError).slice(0, 80)}` });
   return (
     <p className="flex flex-wrap gap-x-3 gap-y-0.5">
@@ -279,7 +283,7 @@ function CloseModal({ open, mode, b, onClose, actor }: { open: boolean; mode: 'r
         </>
       }
     >
-      <Field label="Message to the guest" htmlFor="close-reason" optional hint="Included in the email we send them.">
+      <Field label="Message to the guest" htmlFor="close-reason" optional hint={b.email ? 'Included in the email we send them.' : 'This guest has no email, so please tell them yourself.'}>
         <textarea id="close-reason" rows={3} className="input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={mode === 'reject' ? 'e.g. The flat is under maintenance on these dates.' : 'e.g. Sorry, a family emergency at the flat.'} />
       </Field>
       {error && (
