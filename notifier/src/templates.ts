@@ -76,7 +76,7 @@ const guest = (b: Booking): Recipient[] => [{ name: b.guestName, email: b.email,
 /* ------------------------------------------------------------------ */
 
 export function adminNewRequest(c: Ctx, b: Booking, admins: Recipient[]): Message {
-  const rows: [string, string][] = [...stayRows(b, c.s), ['Name', b.guestName], ...(b.purpose ? ([['Purpose', b.purpose]] as [string, string][]) : []), ['Mobile', b.mobile], ['Email', b.email], ...(b.note ? ([['Note', b.note]] as [string, string][]) : [])];
+  const rows: [string, string][] = [...stayRows(b, c.s), ['Name', b.guestName], ...(b.purpose ? ([['Purpose', b.purpose]] as [string, string][]) : []), ['Mobile', b.mobile], ['Email', b.email || 'Not given'], ...(b.note ? ([['Note', b.note]] as [string, string][]) : [])];
   const actions = [{ label: 'Review request', url: `${c.siteUrl}/admin/#requests` }];
   const intro = [`<strong>${esc(b.guestName)}</strong> has asked to stay. The dates are held until an admin approves or rejects the request.`, 'The first admin to decide closes it for everyone.'];
   return msg(
@@ -122,9 +122,10 @@ export function guestRejected(c: Ctx, b: Booking): Message {
     `Namaste ${esc(b.guestName)},`,
     'We’re sorry — we can’t host you on these dates.',
     ...(b.rejectReason ? [`Message from the host: “${esc(b.rejectReason)}”`] : []),
-    'You’re welcome to request other dates any time.',
+    'To ask for other dates, please contact the host.',
   ];
-  const actions = [{ label: 'Choose other dates', url: `${c.siteUrl}/` }];
+  // No link: only admins can open the booking page.
+  const actions: Action[] = [];
   return msg(
     'guest_rejected',
     guest(b),
@@ -138,8 +139,8 @@ export function guestRejected(c: Ctx, b: Booking): Message {
 
 export function guestCancelledByAdmin(c: Ctx, b: Booking): Message {
   const rows = stayRows(b, c.s);
-  const intro = [`Namaste ${esc(b.guestName)},`, 'We’re very sorry — the host had to cancel your stay.', ...(b.cancelReason ? [`Message from the host: “${esc(b.cancelReason)}”`] : [])];
-  const actions = [{ label: 'Request other dates', url: `${c.siteUrl}/` }];
+  const intro = [`Namaste ${esc(b.guestName)},`, 'We’re very sorry — the host had to cancel your stay.', ...(b.cancelReason ? [`Message from the host: “${esc(b.cancelReason)}”`] : []), 'To ask for other dates, please contact the host.'];
+  const actions: Action[] = [];
   return msg(
     'guest_cancelled_by_admin',
     guest(b),

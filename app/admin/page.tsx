@@ -4,50 +4,19 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CalendarDays, ExternalLink, Inbox, LogOut, Settings, Users } from 'lucide-react';
 import { Alert, Logo, PageLoader } from '@/components/ui';
-import { AdminLogin } from '@/components/admin/AdminLogin';
+import { AdminGate } from '@/components/admin/AdminGate';
 import { RequestsPanel } from '@/components/admin/RequestsPanel';
 import { CalendarPanel } from '@/components/admin/CalendarPanel';
 import { SettingsPanel } from '@/components/admin/SettingsPanel';
 import { TeamPanel } from '@/components/admin/TeamPanel';
-import { firebaseConfigured } from '@/lib/firebase';
-import { adminSignOut, watchAdminSession, type AdminSession } from '@/lib/admin';
+import { adminSignOut } from '@/lib/admin';
 import { subscribeBookings, subscribeSettings } from '@/lib/booking';
 import type { AdminProfile, Booking, SiteSettings } from '@/lib/types';
 
 type Tab = 'requests' | 'calendar' | 'settings' | 'team';
 
 export default function AdminPage() {
-  const [session, setSession] = useState<AdminSession>({ state: 'loading' });
-
-  useEffect(() => {
-    if (!firebaseConfigured) return;
-    return watchAdminSession(setSession);
-  }, []);
-
-  if (!firebaseConfigured) {
-    return (
-      <div className="mx-auto max-w-lg p-6">
-        <Alert tone="warning" title="Firebase isn’t configured">
-          Add your Firebase web config to .env.local (see SETUP.md), then rebuild.
-        </Alert>
-      </div>
-    );
-  }
-  if (session.state === 'loading') return <PageLoader />;
-  if (session.state === 'signed-out') return <AdminLogin />;
-  if (session.state === 'not-admin') {
-    return (
-      <div className="mx-auto flex min-h-screen max-w-md flex-col justify-center p-6">
-        <Alert tone="warning" title="No admin access">
-          {session.user.email} is signed in but isn’t an admin. Ask the owner to add you from the Team tab.
-        </Alert>
-        <button type="button" className="btn btn-secondary mt-4" onClick={() => adminSignOut()}>
-          Log out
-        </button>
-      </div>
-    );
-  }
-  return <Dashboard me={session.profile} />;
+  return <AdminGate>{(me) => <Dashboard me={me} />}</AdminGate>;
 }
 
 function Dashboard({ me }: { me: AdminProfile }) {
@@ -86,11 +55,11 @@ function Dashboard({ me }: { me: AdminProfile }) {
           <Logo href="/admin/" name={settings?.propertyName} subtitle="Admin" />
           <div className="flex items-center gap-1">
             <span className="hidden text-sm text-stone-500 sm:inline">Hi, {me.name.split(' ')[0]}</span>
-            <Link href="/" className="btn-icon" aria-label="Open guest page" title="Guest page">
+            <Link href="/" className="btn-icon" aria-label="New booking" title="New booking">
               <ExternalLink className="h-5 w-5" />
             </Link>
-            <button type="button" className="btn-icon" onClick={() => adminSignOut()} aria-label="Log out" title="Log out">
-              <LogOut className="h-5 w-5" />
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => adminSignOut()}>
+              <LogOut className="h-4 w-4" /> Log out
             </button>
           </div>
         </div>

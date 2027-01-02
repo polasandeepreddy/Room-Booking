@@ -13,6 +13,8 @@ import {
   CookingPot,
   Droplets,
   Flame,
+  LayoutDashboard,
+  LogOut,
   MailCheck,
   MapPin,
   MessageCircle,
@@ -32,6 +34,8 @@ import { Alert, Field, Spinner, TempleMark } from '@/components/ui';
 import { DateRangePicker } from '@/components/DateRangePicker';
 import { DonationCard } from '@/components/DonationCard';
 import { InstallButton } from '@/components/Pwa';
+import { AdminGate } from '@/components/admin/AdminGate';
+import { adminSignOut } from '@/lib/admin';
 import { firebaseConfigured } from '@/lib/firebase';
 import { addDays, daysBetween, fmtDate, fmtTime, nightsOf, timeNowIST, todayIST } from '@/lib/dates';
 import { checkSlot, rangeOf, slotTakenMessage } from '@/lib/slots';
@@ -53,8 +57,6 @@ import {
 } from '@/lib/booking';
 import { DEFAULT_SETTINGS, PURPOSES, ROOM_IDS, type Hold, type RoomId, type SiteSettings } from '@/lib/types';
 
-const SAVED_KEY = 'guest-details-v1';
-
 const EMPTY: RequestInput = {
   guestName: '',
   purpose: '',
@@ -70,7 +72,12 @@ const EMPTY: RequestInput = {
 
 type Sent = { ref: string; rooms: RoomId[]; form: RequestInput };
 
-export default function GuestPage() {
+/** Admins enter every booking themselves, so this page needs an admin login. */
+export default function BookingPage() {
+  return <AdminGate>{() => <BookingForm />}</AdminGate>;
+}
+
+function BookingForm() {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [taken, setTaken] = useState<TakenMap>(new Map());
   const [holds, setHolds] = useState<Hold[]>([]);
@@ -113,13 +120,6 @@ export default function GuestPage() {
       setForm((f) => ({ ...f, checkInTime: settings.defaultCheckInTime, checkOutTime: settings.defaultCheckOutTime }));
     }
   }, [settings]);
-
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(SAVED_KEY) || 'null');
-      if (saved) setForm((f) => ({ ...f, guestName: saved.guestName || '', mobile: saved.mobile || '', email: saved.email || '' }));
-    } catch {}
-  }, []);
 
   const set = <K extends keyof RequestInput>(k: K, v: RequestInput[K]) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -173,9 +173,6 @@ export default function GuestPage() {
     setSubmitting(true);
     try {
       const res = await createBookingRequest(form, slot.rooms);
-      try {
-        localStorage.setItem(SAVED_KEY, JSON.stringify({ guestName: form.guestName, mobile: form.mobile, email: form.email }));
-      } catch {}
       setSent({ ref: res.ref, rooms: slot.rooms, form });
       setTimeout(scrollToBook, 50);
     } catch (err: any) {
@@ -209,8 +206,16 @@ export default function GuestPage() {
               <a href="#how" className="hover:text-sun-300">How it works</a>
               <a href="#house-rules" className="hover:text-sun-300">House rules</a>
             </nav>
-            <div className="[&_.btn-secondary]:border-sun-400/50 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white">
-              <InstallButton />
+            <div className="flex shrink-0 items-center gap-2 [&_.btn-secondary]:border-sun-400/50 [&_.btn-secondary]:bg-white/10 [&_.btn-secondary]:text-white">
+              <div className="hidden sm:block">
+                <InstallButton />
+              </div>
+              <Link href="/admin/" className="btn btn-secondary btn-sm" aria-label="Dashboard" title="Dashboard">
+                <LayoutDashboard className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
+              </Link>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => adminSignOut()}>
+                <LogOut className="h-4 w-4" /> Log out
+              </button>
             </div>
           </div>
         </header>
@@ -249,7 +254,7 @@ export default function GuestPage() {
               </Alert>
             )}
             {sent ? (
-              <SentPanel sent={sent} settings={s} onAgain={() => { setSent(null); setForm((f) => ({ ...f, checkInDate: '', checkOutDate: '', note: '' })); }} />
+              <SentPanel sent={sent} settings={s} onAgain={() => { setSent(null); setForm((f) => ({ ...EMPTY, checkInTime: f.checkInTime, checkOutTime: f.checkOutTime })); }} />
             ) : (
               <form onSubmit={submit} noValidate className="overflow-hidden rounded-[28px] bg-white shadow-[0_24px_60px_-20px_rgba(43,11,10,0.35)] ring-1 ring-stone-900/5">
                 <div className="h-1.5 bg-gradient-to-r from-sun-400 via-sun-300 to-brand-500" />
@@ -368,8 +373,8 @@ export default function GuestPage() {
                       <Field label="Mobile number" htmlFor="f-mobile" required error={errors.mobile}>
                         <input id="f-mobile" aria-required="true" type="tel" inputMode="tel" className={`input h-12 ${errors.mobile ? 'input-invalid' : ''}`} value={form.mobile} onChange={(e) => set('mobile', e.target.value)} autoComplete="tel" placeholder="98765 43210" />
                       </Field>
-                      <Field label="Email" htmlFor="f-email" required error={errors.email} hint="Approval and reminders arrive here.">
-                        <input id="f-email" aria-required="true" type="email" inputMode="email" className={`input h-12 ${errors.email ? 'input-invalid' : ''}`} value={form.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" placeholder="you@example.com" />
+                      <Field label="Email" htmlFor="f-email" optional error={errors.email} hint="Without it, the guest gets no confirmation or reminders.">
+                        <input id="f-email" type="email" inputMode="email" className={`input h-12 ${errors.email ? 'input-invalid' : ''}`} value={form.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" placeholder="you@example.com" />
                       </Field>
                     </div>
                     <Field label="Message for the host" htmlFor="f-note" optional>
@@ -494,7 +499,7 @@ export default function GuestPage() {
           <div className="flex items-center gap-4 text-xs">
             <span>A humble service for devotees 🙏</span>
             <Link href="/admin/" className="text-white/40 underline-offset-2 hover:text-white hover:underline">
-              Host login
+              Dashboard
             </Link>
           </div>
         </div>
@@ -587,7 +592,11 @@ function SentPanel({ sent, settings, onAgain }: { sent: Sent; settings: SiteSett
           </span>
           <h2 className="mt-5 font-display text-3xl font-semibold">Request sent 🙏</h2>
           <p className="mt-2 text-sm text-stone-500">
-            Your dates are held. We’ll email <strong className="text-stone-800">{f.email}</strong> as soon as an admin approves.
+            {f.email.trim() ? (
+              <>Your dates are held. We’ll email <strong className="text-stone-800">{f.email}</strong> as soon as an admin approves.</>
+            ) : (
+              <>The dates are held. No email was given, so please tell the guest yourself once it’s approved.</>
+            )}
           </p>
           <div className="mx-auto mt-5 inline-flex flex-col rounded-2xl bg-stone-50 px-6 py-3 ring-1 ring-stone-200">
             <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-stone-400">Request number</span>
@@ -600,7 +609,7 @@ function SentPanel({ sent, settings, onAgain }: { sent: Sent; settings: SiteSett
             <Row k="Purpose" v={f.purpose} />
             <Row k="Room" v={roomsLabel(sent.rooms, settings)} />
           </dl>
-          <p className="mt-4 text-xs text-stone-500">No email within a day? Check spam, or contact the host{settings.contactPhone ? ` on ${settings.contactPhone}` : ''}.</p>
+          {f.email.trim() && <p className="mt-4 text-xs text-stone-500">No email within a day? Check spam, or contact the host{settings.contactPhone ? ` on ${settings.contactPhone}` : ''}.</p>}
           <button type="button" onClick={onAgain} className="btn btn-ghost btn-sm mt-2">
             Make another request
           </button>

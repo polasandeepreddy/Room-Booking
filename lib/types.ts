@@ -97,6 +97,7 @@ export interface AdminProfile {
   email: string;
   role: 'owner' | 'admin';
   notify: boolean; // receive emails for new requests and cancellations
+  mustChangePassword?: boolean; // still on the temporary password they were given
 }
 
 export interface SiteSettings {

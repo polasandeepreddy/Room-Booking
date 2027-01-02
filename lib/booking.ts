@@ -1,7 +1,7 @@
 import {
   collection,
   doc,
-  getDocs,
+  getDoc,
   getDocsFromServer,
   limit,
   onSnapshot,
@@ -112,7 +112,7 @@ export function validateRequest(f: RequestInput, s: SiteSettings): FieldErrors {
   if (!PURPOSES.includes(f.purpose)) e.purpose = 'Choose the purpose of your visit.';
   const m = normaliseMobile(f.mobile);
   if (!/^(\+91)?[6-9]\d{9}$/.test(m) && !/^\+\d{8,15}$/.test(m)) e.mobile = 'Enter a 10-digit mobile number.';
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Enter a valid email — your confirmation is sent here.';
+  if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) e.email = 'Enter a valid email, or leave it empty.';
   if (!f.guests || f.guests < 1) e.guests = 'At least 1 guest.';
   else if (f.guests > s.maxGuests) e.guests = `The flat sleeps up to ${s.maxGuests} people.`;
   if (!f.checkInDate) e.checkInDate = 'Choose your check-in date.';
@@ -216,8 +216,9 @@ export async function guestRespond(bookingId: string, token: string, answer: Gue
     update.cancelledBy = 'guest';
     update.cancelledAt = serverTimestamp();
     // Free the dates straight away so other guests can book them.
-    const holds = await getDocs(query(collection(db(), 'holds'), where('bookingId', '==', bookingId)));
-    holds.forEach((h) => batch.delete(h.ref));
+    // Looked up by exact id: only admins may list holds.
+    const holds = await Promise.all(ROOM_IDS.map((room) => getDoc(doc(db(), 'holds', `${room}_${bookingId}`))));
+    holds.forEach((h) => h.exists() && batch.delete(h.ref));
   }
   batch.update(bRef, update);
   await batch.commit();

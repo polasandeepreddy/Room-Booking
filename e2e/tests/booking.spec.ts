@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { OWNER } from '../seed';
+import { OWNER, PROJECT_ID } from '../seed';
 
 /** YYYY-MM-DD in India time, `days` from today. */
 function istDate(days: number): string {
@@ -21,8 +21,15 @@ async function showDay(page: Page, iso: string, suffix = '') {
   return day;
 }
 
-// One story, in order: a guest books the whole flat, the dates close,
-// an admin approves it.
+async function logIn(page: Page, path: string, email = OWNER.email, password = OWNER.password) {
+  await page.goto(path);
+  await page.locator('#a-email').fill(email);
+  await page.locator('#a-pass').fill(password);
+  await page.getByRole('button', { name: 'Log in' }).click();
+}
+
+// One story, in order: the public is kept out, an admin books the whole flat
+// for a guest, the dates close, the request is approved.
 test.describe.configure({ mode: 'serial' });
 
 const checkIn = istDate(10);
@@ -30,8 +37,23 @@ const middle = istDate(11);
 const checkOut = istDate(13);
 const guestName = 'E2E Guest';
 
-test('guest sends a request for the whole flat', async ({ page }) => {
+test('the public only sees the login form', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('#a-pass')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Send booking request' })).toHaveCount(0);
+});
+
+test('the database refuses visitors who are not logged in', async ({ request }) => {
+  const base = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+  for (const path of ['settings/public', 'bookings', 'holds', 'locks/room1', 'admins']) {
+    expect((await request.get(`${base}/${path}`)).status(), path).toBe(403);
+  }
+  const create = await request.post(`${base}/bookings`, { data: { fields: { status: { stringValue: 'pending' } } } });
+  expect(create.status()).toBe(403);
+});
+
+test('admin sends a request for the whole flat', async ({ page }) => {
+  await logIn(page, '/');
   await expect(page.getByRole('heading', { name: /Choose your dates and time/ })).toBeVisible();
 
   await (await showDay(page, checkIn)).click();
@@ -52,21 +74,75 @@ test('guest sends a request for the whole flat', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Request sent/ })).toBeVisible();
 });
 
-test('those dates are now closed to other guests', async ({ page }) => {
-  await page.goto('/');
+test('those dates are now closed', async ({ page }) => {
+  await logIn(page, '/');
   const day = await showDay(page, middle, ', not available');
   await expect(day).toBeDisabled();
 });
 
 test('admin logs in and approves the request', async ({ page }) => {
-  await page.goto('/admin/');
-  await page.locator('#a-email').fill(OWNER.email);
-  await page.locator('#a-pass').fill(OWNER.password);
-  await page.getByRole('button', { name: 'Log in' }).click();
+  await logIn(page, '/admin/');
 
   await expect(page.getByText(guestName).first()).toBeVisible();
   await page.getByRole('button', { name: 'Approve' }).first().click();
   await expect(page.getByText(`Approved — ${guestName}`)).toBeVisible();
+});
+
+test('a booking can be made without an email', async ({ page }) => {
+  await logIn(page, '/');
+  await (await showDay(page, istDate(20))).click();
+  await (await showDay(page, istDate(21))).click();
+  await page.locator('#f-guestName').fill('No Email Guest');
+  await page.locator('#f-purpose').selectOption('Tirumala darshan');
+  await page.locator('#f-mobile').fill('9876543211');
+  await page.getByRole('button', { name: 'Send booking request' }).click();
+  await expect(page.getByRole('heading', { name: /Request sent/ })).toBeVisible();
+});
+
+test('no more than 5 admins can be added', async ({ page }) => {
+  await logIn(page, '/admin/#team');
+  const add = page.getByRole('button', { name: 'Add', exact: true });
+  for (let n = 2; n <= 5; n++) {
+    await add.click();
+    await page.locator('#n-name').fill(`Admin ${n}`);
+    await page.locator('#n-email').fill(`admin${n}@e2e.test`);
+    await page.locator('#n-pass').fill('e2e-admin-pass-123');
+    await page.getByRole('button', { name: 'Create login' }).click();
+    await expect(page.getByText('e2e-admin-pass-123', { exact: true })).toBeVisible(); // login details preview
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.getByRole('heading', { name: `Admins (${n} of 5)` })).toBeVisible();
+  }
+  await expect(add).toBeDisabled();
+});
+
+test('a new admin must replace the temporary password at first login', async ({ page }) => {
+  await logIn(page, '/admin/', 'admin2@e2e.test', 'e2e-admin-pass-123');
+  await expect(page.getByRole('heading', { name: 'Create a new password' })).toBeVisible();
+  await page.locator('#c-next').fill('my-own-pass-456');
+  await page.locator('#c-again').fill('my-own-pass-456');
+  const save = page.getByRole('button', { name: 'Save new password' });
+
+  await page.locator('#c-current').fill('not-the-password');
+  await save.click();
+  await expect(page.getByText('The current password is incorrect.')).toBeVisible();
+
+  await page.locator('#c-current').fill('e2e-admin-pass-123');
+  await save.click();
+  await expect(page.getByRole('button', { name: /Requests/ }).first()).toBeVisible();
+
+  // The new password works and the question is not asked again.
+  await page.getByRole('button', { name: 'Log out' }).click();
+  await expect(page.locator('#a-pass')).toBeVisible(); // logging out has finished
+  await logIn(page, '/admin/', 'admin2@e2e.test', 'my-own-pass-456');
+  await expect(page.getByRole('button', { name: /Requests/ }).first()).toBeVisible();
+});
+
+test('admin can log out from the booking page and the dashboard', async ({ page }) => {
+  for (const path of ['/', '/admin/']) {
+    await logIn(page, path);
+    await page.getByRole('button', { name: 'Log out' }).click();
+    await expect(page.locator('#a-pass')).toBeVisible();
+  }
 });
 
 test('a wrong password is refused', async ({ page }) => {

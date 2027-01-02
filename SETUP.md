@@ -1,6 +1,6 @@
 # Tirupati Flat — setup guide
 
-A free booking site for one 2-bedroom flat. Everything runs on free plans:
+A free, admin-only booking site for one 2-bedroom flat. Everything runs on free plans:
 
 | Piece | Service (free) | Limit that matters |
 |---|---|---|
@@ -14,7 +14,7 @@ No card or paid plan is needed anywhere.
 ## How it works
 
 ```
-Guest phone ──► Firestore  bookings/{id}  (status: pending)
+Admin (logged in) ──► Firestore  bookings/{id}  (status: pending)
                            holds/{room_booking} (exact times) + locks/{room} (→ no double booking)
 Admin dashboard ─► approve / reject  (transaction: first admin wins, closes it for others)
 GitHub Actions, every 5 min ─► reads Firestore ─► sends due emails ─► marks them sent
@@ -57,7 +57,7 @@ The site is now live at `https://<project-id>.web.app`. Repeat `npm run deploy` 
    # macOS/Linux:         export GOOGLE_APPLICATION_CREDENTIALS=../service-account.json
    npx tsx src/make-owner.ts owner@example.com "Owner Name"
    ```
-3. Open `https://<project-id>.web.app/admin/`, log in, fill in **Settings** (address, phone, UPI ID for donations), and add the other admins in **Team**.
+3. Open `https://<project-id>.web.app/admin/`, log in, fill in **Settings** (address, phone, UPI ID for donations), and add the other admins in **Team** (5 admins at most, owner included). The owner is shown as **Super admin**. New admins get a temporary password and must replace it at first login.
 
 ### 5. Turn on emails (GitHub Actions + Gmail)
 1. On the Gmail account that will send the emails: turn on **2-Step Verification**, then create an **App password** at <https://myaccount.google.com/apppasswords>.
@@ -111,7 +111,7 @@ main ─┬─ CD: security rules + site → https://tirupati-room.web.app
 
 ## Everyday use
 * **Admins:** open `/admin/` (it can be installed on the phone home screen too). Waiting requests show at the top; **Approve** or **Reject**. If another admin got there first, you'll see who.
-* **Guests:** share the main link. They can tap **Install app** to add it to their home screen.
+* **New booking:** open the main link and log in; admins enter bookings for guests. The public cannot see or book anything. Guests only get emails, with buttons to say if they are coming.
 
 ## Adding WhatsApp or the TTD app later
 Notification channels live in `notifier/src/channels/`. Each message is built once and passed to every enabled channel.

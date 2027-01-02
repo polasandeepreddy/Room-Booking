@@ -31,6 +31,14 @@ function booking(over: Partial<Booking> = {}): Booking {
 }
 const keys = (b: Booking, hour = 9, today = TODAY) => planFor(b, ctx, admins, today, hour).map((s) => s.key);
 
+test('a booking without an email still tells the admins, and guest messages have no email address', () => {
+  const pending = planFor(booking({ email: '' }), ctx, admins, TODAY, 9);
+  assert.deepEqual(pending.map((s) => s.key), ['adminNew']);
+  assert.match(pending[0].message!.text, /Email: Not given/);
+  const approved = planFor(booking({ email: '', status: 'approved', notify: { adminNew: true } }), ctx, admins, TODAY, 9);
+  assert.equal(approved[0].message!.to.filter((r) => r.email).length, 0); // the email channel skips it
+});
+
 test('new pending request emails admins once', () => {
   assert.deepEqual(keys(booking()), ['adminNew']);
   assert.deepEqual(keys(booking({ notify: { adminNew: true } })), []);

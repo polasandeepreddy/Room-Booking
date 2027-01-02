@@ -1,12 +1,15 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
+  updatePassword,
   type User,
 } from 'firebase/auth';
-import { collection, deleteDoc, doc, getDoc, onSnapshot, orderBy, query, setDoc, updateDoc, type Unsubscribe } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, onSnapshot, orderBy, query, setDoc, updateDoc, type Unsubscribe } from 'firebase/firestore';
 import { auth, db, secondaryAuth } from './firebase';
 import type { AdminProfile, SiteSettings } from './types';
 
@@ -53,9 +56,25 @@ export const adminSignIn = (email: string, password: string) => signInWithEmailA
 export const adminSignOut = () => signOut(auth());
 export const adminResetPassword = (email: string) => sendPasswordResetEmail(auth(), email.trim());
 
+export const MIN_NEW_PASSWORD = 8;
+
+/** Checks the current password, then replaces it. */
+export async function changeOwnPassword(current: string, next: string): Promise<void> {
+  const user = auth().currentUser;
+  if (!user?.email) throw new Error('Please log in again.');
+  await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, current));
+  await updatePassword(user, next);
+}
+
+/** The temporary password has been replaced: let this admin in. */
+export const finishPasswordChange = (uid: string) => updateDoc(doc(db(), 'admins', uid), { mustChangePassword: false });
+
 /* ------------------------------------------------------------------ */
 /* Team                                                                */
 /* ------------------------------------------------------------------ */
+
+/** Most people who can have admin access at once, owner included. */
+export const MAX_ADMINS = 5;
 
 export function subscribeAdmins(cb: (rows: AdminProfile[]) => void): Unsubscribe {
   return onSnapshot(query(collection(db(), 'admins'), orderBy('name')), (snap) =>
@@ -65,6 +84,10 @@ export function subscribeAdmins(cb: (rows: AdminProfile[]) => void): Unsubscribe
 
 /** Owner only: creates a login for a new admin and gives them access. */
 export async function addAdmin(input: { name: string; email: string; password: string; role: AdminProfile['role'] }): Promise<void> {
+  // Check first, so a full team doesn't leave behind a login with no access.
+  if ((await getDocs(collection(db(), 'admins'))).size >= MAX_ADMINS) {
+    throw new Error(`Only ${MAX_ADMINS} admins are allowed. Remove one before adding another.`);
+  }
   const sec = secondaryAuth();
   const email = input.email.trim().toLowerCase();
   let uid: string;
@@ -74,7 +97,7 @@ export async function addAdmin(input: { name: string; email: string; password: s
   } finally {
     await signOut(sec).catch(() => {});
   }
-  await setDoc(doc(db(), 'admins', uid), { name: input.name.trim(), email, role: input.role, notify: true });
+  await setDoc(doc(db(), 'admins', uid), { name: input.name.trim(), email, role: input.role, notify: true, mustChangePassword: true });
 }
 
 export const updateAdmin = (uid: string, patch: Partial<Pick<AdminProfile, 'name' | 'notify' | 'role'>>) => updateDoc(doc(db(), 'admins', uid), patch);

@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
 import { LogIn } from 'lucide-react';
 import { Alert, Field, Logo, PasswordInput, Spinner } from '@/components/ui';
 import { adminResetPassword, adminSignIn, friendlyAuthError } from '@/lib/admin';
@@ -45,7 +44,7 @@ export function AdminLogin() {
       <Logo subtitle="Admin" />
       <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
         <h1 className="font-display text-3xl font-semibold">Admin login</h1>
-        <p className="mt-1 text-sm text-stone-500">For the owner and approved admins only.</p>
+        <p className="mt-1 text-sm text-stone-500">For the super admin and approved admins only.</p>
         <form onSubmit={submit} className="card card-pad mt-6 space-y-4" noValidate>
           <Field label="Email" htmlFor="a-email">
             <input id="a-email" type="email" className="input" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="username" />
@@ -62,9 +61,6 @@ export function AdminLogin() {
             Forgot password?
           </button>
         </form>
-        <Link href="/" className="mt-6 text-center text-sm text-stone-500 hover:text-stone-800">
-          ← Back to guest booking page
-        </Link>
       </div>
     </div>
   );
